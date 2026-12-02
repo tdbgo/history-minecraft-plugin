@@ -8,18 +8,22 @@ This alpha supports SQLite and PostgreSQL. It can capture compatible WorldEdit a
 
 ## Requirements
 
-- Paper 26.2
+- Paper 26.2 or 26.3 (built against 26.3 build 273)
 - Java 25
 - WorldEdit or FastAsyncWorldEdit is optional
 
 ## Installation
 
-1. Build or download `History-0.4.0-alpha.9.jar`.
+1. Build or download `History-0.4.0-alpha.12.jar`.
 2. Copy it into the server's `plugins` directory.
 3. Restart Paper normally. Do not hot-reload the plugin.
 4. Run `/history status` and confirm that storage is ready.
 
 Back up the world and plugin data before evaluating an alpha build on an existing server.
+
+## Server usage statistics
+
+History uses the official bStats Bukkit client and the server-wide bStats opt-out. Its public dashboard shows reporting servers, concurrent players on those servers, and plugin and Minecraft version distributions. [playcity-history dashboard (ID 35853)](https://bstats.org/plugin/bukkit/playcity-history/35853) · [Server settings](docs/BSTATS.md)
 
 ## Usage
 

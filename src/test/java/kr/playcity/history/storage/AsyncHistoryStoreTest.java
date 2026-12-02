@@ -586,6 +586,8 @@ class AsyncHistoryStoreTest {
             assertTrue(repository.firstInsertStarted.await(2, TimeUnit.SECONDS));
             assertTrue(store.tryAppendWorldEdit(change(1)));
 
+            // The journal worker must free the single queue slot while the database is still stalled.
+            await(() -> store.status().volatileQueued() == 0, Duration.ofSeconds(2));
             long started = System.nanoTime();
             assertTrue(store.tryAppendWorldEdit(change(2)));
             long elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);

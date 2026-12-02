@@ -8,7 +8,7 @@ plugins {
 }
 
 group = "kr.playcity"
-version = "0.4.0-alpha.9"
+version = "0.4.0-alpha.12"
 
 val paperApiVersion = providers.gradleProperty("paperApiVersion")
 val javaVersion = providers.gradleProperty("javaVersion").map(String::toInt)
@@ -27,8 +27,10 @@ repositories {
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:${paperApiVersion.get()}")
-    compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.4.4")
-    compileOnly("com.fastasyncworldedit:FastAsyncWorldEdit-Core:2.15.3")
+    compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.4.6")
+    compileOnly("com.fastasyncworldedit:FastAsyncWorldEdit-Core:2.16.3")
+
+    implementation("org.bstats:bstats-bukkit:3.2.1")
 
     implementation("org.xerial:sqlite-jdbc:3.53.2.0") {
         exclude(group = "org.slf4j", module = "slf4j-api")
@@ -41,7 +43,7 @@ dependencies {
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("io.papermc.paper:paper-api:${paperApiVersion.get()}")
-    testImplementation("com.sk89q.worldedit:worldedit-core:7.4.4")
+    testImplementation("com.sk89q.worldedit:worldedit-core:7.4.6")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testRuntimeOnly("org.slf4j:slf4j-simple:2.0.17")
 }
@@ -72,6 +74,7 @@ tasks.jar {
 
 tasks.shadowJar {
     archiveClassifier.set("")
+    relocate("org.bstats", "kr.playcity.history.lib.bstats")
     mergeServiceFiles()
     manifest {
         attributes(
@@ -92,7 +95,7 @@ tasks.shadowJar {
     from(rootProject.file("THIRD_PARTY_NOTICES.md")) {
         into("META-INF")
     }
-    from(rootProject.file("licenses/POSTGRESQL-JDBC-LICENSE.txt")) {
+    from(rootProject.files("licenses/POSTGRESQL-JDBC-LICENSE.txt", "licenses/BSTATS-LICENSE.txt")) {
         into("META-INF/licenses")
     }
     exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
@@ -134,6 +137,9 @@ tasks.register("verifyPluginJar") {
                 "META-INF/HISTORY-NOTICE.txt",
                 "META-INF/THIRD_PARTY_NOTICES.md",
                 "META-INF/licenses/POSTGRESQL-JDBC-LICENSE.txt",
+                "META-INF/licenses/BSTATS-LICENSE.txt",
+                "kr/playcity/history/lib/bstats/bukkit/Metrics.class",
+                "kr/playcity/history/lib/bstats/MetricsBase.class",
                 "META-INF/licenses/com.ongres.scram/scram-client-3.2/META-INF/LICENSE",
                 "META-INF/licenses/com.ongres.scram/scram-common-3.2/META-INF/LICENSE",
                 "META-INF/licenses/com.ongres.stringprep/saslprep-2.2/META-INF/LICENSE",
@@ -146,12 +152,13 @@ tasks.register("verifyPluginJar") {
             check(names.containsAll(required)) { "Plugin JAR is missing: ${required - names}" }
             check(names.none {
                 it.startsWith("org/bukkit/")
+                    || it.startsWith("org/bstats/")
                     || it.startsWith("io/papermc/paper/")
                     || it.startsWith("com/sk89q/worldedit/")
                     || it.startsWith("com/fastasyncworldedit/")
                     || it.startsWith("net/coreprotect/")
             }) {
-                "Server, WorldEdit, FAWE, or CoreProtect classes must not be bundled"
+                "Found an unrelocated bStats class or a forbidden server/plugin dependency"
             }
 
             val descriptor = zip.getInputStream(zip.getEntry("plugin.yml")).bufferedReader().use { it.readText() }

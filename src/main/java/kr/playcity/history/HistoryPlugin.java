@@ -18,6 +18,8 @@ import kr.playcity.history.rollback.ActivePositionGuard;
 import kr.playcity.history.rollback.RollbackPlanner;
 import kr.playcity.history.rollback.RollbackService;
 import kr.playcity.history.storage.AsyncHistoryStore;
+import org.bstats.bukkit.Metrics;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -28,6 +30,9 @@ import java.util.logging.Level;
 
 public final class HistoryPlugin extends JavaPlugin {
     private static final long SHUTDOWN_TIMEOUT_SECONDS = 60L;
+    // Bukkit project playcity-history, owned by tdb.
+    static final int BSTATS_PROJECT_ID = 35853;
+    private Metrics metrics;
     private AsyncHistoryStore store;
     private RollbackService rollbackService;
     private AutoCloseable worldEditIntegration;
@@ -95,6 +100,7 @@ public final class HistoryPlugin extends JavaPlugin {
         );
         historyCommand.setExecutor(commandHandler);
         historyCommand.setTabCompleter(commandHandler);
+        metrics = startMetrics(this, BSTATS_PROJECT_ID);
 
         getLogger().info(
             "History " + getPluginMeta().getVersion()
@@ -106,6 +112,10 @@ public final class HistoryPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (metrics != null) {
+            metrics.shutdown();
+            metrics = null;
+        }
         closeWorldEditIntegration();
         if (store == null) {
             return;
@@ -136,6 +146,10 @@ public final class HistoryPlugin extends JavaPlugin {
                 timeout
             );
         }
+    }
+
+    static Metrics startMetrics(Plugin plugin, int projectId) {
+        return projectId > 0 ? new Metrics(plugin, projectId) : null;
     }
 
     private AutoCloseable enableWorldEditIntegration(HistoryConfig config, ChangeRecorder recorder) {
